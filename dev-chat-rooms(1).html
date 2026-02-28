@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevRoom — Collaborative AI Coding</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --ink: #0b1220;
+  --ink2: #111c2e;
+  --ink3: #162034;
+  --surface: #0e1929;
+  --edge: rgba(255,255,255,0.07);
+  --edge2: rgba(255,255,255,0.12);
+  --ice: #e8f4ff;
+  --mist: #7fa8cc;
+  --spark: #4d9fff;
+  --spark2: #6eb4ff;
+  --neon: #00e5ff;
+  --green: #39e58c;
+  --red: #ff5b6a;
+  --amber: #ffb547;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Bricolage Grotesque', sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--ink);
+  color: var(--ice);
+  font-family: var(--sans);
+  overflow-x: hidden;
+}
+
+#bg-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 500;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  gap: 0;
+  background: rgba(11,18,32,0.82);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border-bottom: 1px solid var(--edge);
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  margin-right: 32px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.nav-logo-mark {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, var(--spark), var(--neon));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 0.72rem;
+  color: #fff;
+  box-shadow: 0 0 14px rgba(77,159,255,0.4);
+  flex-shrink: 0;
+}
+.nav-logo-text {
+  font-size: 0.97rem;
+  font-weight: 700;
+  color: var(--ice);
+  letter-spacing: -0.02em;
+}
+
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+}
+
+.nav-tab {
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--mist);
+  background: none;
+  border: none;
+  padding: 7px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+  position: relative;
+  letter-spacing: -0.01em;
+}
+.nav-tab:hover { color: var(--ice); background: rgba(255,255,255,0.05); }
+.nav-tab.active {
+  color: var(--ice);
+  background: rgba(77,159,255,0.13);
+  font-weight: 600;
+}
+.nav-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 22px; height: 2px;
+  background: var(--spark);
+  border-radius: 2px 2px 0 0;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.btn-ghost {
+  background: none;
+  border: 1px solid var(--edge2);
+  color: var(--ice);
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 7px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.18s;
+  letter-spacing: -0.01em;
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.22); }
+
+.btn-solid {
+  background: var(--spark);
+  border: 1px solid transparent;
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 700;
+  padding: 7px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: -0.01em;
+  box-shadow: 0 2px 14px rgba(77,159,255,0.35);
+}
+.btn-solid:hover { background: var(--spark2); transform: translateY(-1px); box-shadow: 0 4px 22px rgba(77,159,255,0.5); }
+.btn-solid:active { transform: translateY(0); }
+
+/* ── PAGES ── */
+.page { display: none; padding-top: 62px; min-height: 100vh; position: relative; z-index: 1; }
+.page.active { display: block; }
+
+/* ── HOME ── */
+.hero {
+  padding: 80px 48px 60px;
+  max-width: 1160px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+  align-items: center;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--neon);
+  border: 1px solid rgba(0,229,255,0.2);
+  background: rgba(0,229,255,0.05);
+  padding: 5px 12px;
+  border-radius: 20px;
+  margin-bottom: 22px;
+  letter-spacing: 0.04em;
+}
+.pulse-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--neon);
+  animation: pulse-anim 2s ease-in-out infinite;
+  box-shadow: 0 0 0 0 rgba(0,229,255,0.5);
+}
+@keyframes pulse-anim {
+  0%   { box-shadow: 0 0 0 0 rgba(0,229,255,0.5); }
+  70%  { box-shadow: 0 0 0 7px rgba(0,229,255,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,229,255,0); }
+}
+
+.hero-h1 {
+  font-size: clamp(2.4rem, 4.2vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.07;
+  letter-spacing: -0.035em;
+  margin-bottom: 20px;
+}
+.hero-h1 em {
+  font-style: normal;
+  background: linear-gradient(100deg, var(--spark) 0%, var(--neon) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-body {
+  font-size: 1.02rem;
+  color: var(--mist);
+  line-height: 1.7;
+  max-width: 440px;
+  margin-bottom: 34px;
+}
+
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-lg {
+  padding: 12px 28px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: var(--sans);
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: -0.01em;
+  border: none;
+}
+.btn-primary-lg {
+  background: var(--spark);
+  color: #fff;
+  box-shadow: 0 4px 24px rgba(77,159,255,0.38);
+}
+.btn-primary-lg:hover { background: var(--spark2); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(77,159,255,0.55); }
+.btn-outline-lg {
+  background: transparent;
+  color: var(--ice);
+  border: 1px solid var(--edge2) !important;
+}
+.btn-outline-lg:hover { background: rgba(255,255,255,0.05); }
+
+.hero-stats {
+  display: flex;
+  gap: 28px;
+  margin-top: 38px;
+  padding-top: 30px;
+  border-top: 1px solid var(--edge);
+}
+.stat-num { font-family: var(--mono); font-size: 1.35rem; font-weight: 600; color: var(--ice); display: block; }
+.stat-label { font-size: 0.77rem; color: var(--mist); margin-top: 2px; display: block; }
+
+/* ── CHAT WIDGET ── */
+.chat-widget {
+  background: var(--surface);
+  border: 1px solid var(--edge2);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 28px 80px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.03);
+  animation: fadeUp 0.55s ease 0.2s both;
+}
+@keyframes fadeUp { from { opacity:0; transform: translateY(24px); } to { opacity:1; transform: translateY(0); } }
+
+.cw-topbar {
+  background: var(--ink3);
+  border-bottom: 1px solid var(--edge);
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cw-circles { display: flex; gap: 5px; }
+.cw-circles span { width: 9px; height: 9px; border-radius: 50%; }
+.cw-circles span:nth-child(1) { background: #ff5f57; }
+.cw-circles span:nth-child(2) { background: #febc2e; }
+.cw-circles span:nth-child(3) { background: #28c840; }
+.cw-title { font-family: var(--mono); font-size: 0.74rem; color: var(--mist); margin-left: 6px; }
+.cw-live { margin-left: auto; display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 0.66rem; color: var(--green); }
+.cw-live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: pulse-anim 1.5s infinite; }
+
+.cw-body { padding: 18px 16px; display: flex; flex-direction: column; gap: 16px; }
+.cw-msg { display: flex; gap: 10px; align-items: flex-start; }
+.cw-av {
+  width: 30px; height: 30px;
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 0.64rem; font-weight: 600;
+  flex-shrink: 0; margin-top: 1px;
+}
+.av-ai { background: linear-gradient(135deg, #0d6efd, #00e5ff); color: #fff; }
+.av-a  { background: #1a3349; color: var(--spark2); }
+.av-b  { background: #1a2e1a; color: var(--green); }
+.cw-name { font-size: 0.74rem; font-weight: 700; margin-bottom: 5px; }
+.cw-text {
+  font-size: 0.82rem;
+  color: var(--mist);
+  line-height: 1.55;
+  background: var(--ink3);
+  border: 1px solid var(--edge);
+  border-radius: 2px 10px 10px 10px;
+  padding: 9px 13px;
+}
+.cw-text code { font-family: var(--mono); font-size: 0.77rem; color: var(--neon); background: rgba(0,229,255,0.08); padding: 1px 5px; border-radius: 3px; }
+.ai-msg .cw-text { border-color: rgba(77,159,255,0.2); background: rgba(13,30,60,0.8); }
+
+.cw-footer {
+  border-top: 1px solid var(--edge);
+  padding: 10px 14px;
+  display: flex;
+  gap: 8px;
+  background: var(--ink3);
+}
+.cw-input {
+  flex: 1;
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  color: var(--ice);
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 0.18s;
+}
+.cw-input:focus { border-color: var(--spark); }
+.cw-input::placeholder { color: rgba(127,168,204,0.45); }
+.cw-send {
+  width: 36px; height: 36px;
+  background: var(--spark);
+  border: none; border-radius: 8px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 0.85rem;
+  transition: all 0.18s; flex-shrink: 0;
+}
+.cw-send:hover { background: var(--spark2); transform: scale(1.06); }
+
+/* ── PAGE INNER ── */
+.page-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 60px 48px 80px;
+}
+.page-header { margin-bottom: 48px; }
+.page-kicker {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--spark);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.page-title { font-size: 2.3rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 14px; }
+.page-sub { font-size: 1rem; color: var(--mist); max-width: 520px; line-height: 1.65; }
+
+/* ── FEATURES ── */
+.feat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.feat-card {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 26px;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+.feat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--spark), var(--neon));
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.feat-card:hover { border-color: rgba(77,159,255,0.3); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+.feat-card:hover::before { opacity: 1; }
+.feat-icon {
+  width: 44px; height: 44px;
+  background: rgba(77,159,255,0.08);
+  border: 1px solid rgba(77,159,255,0.18);
+  border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+  margin-bottom: 16px;
+}
+.feat-name { font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.01em; }
+.feat-desc { font-size: 0.82rem; color: var(--mist); line-height: 1.6; margin-bottom: 18px; }
+.feat-action {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.78rem; font-weight: 700; color: var(--spark);
+  font-family: var(--sans); background: none; border: none; cursor: pointer;
+  transition: gap 0.18s; padding: 0;
+}
+.feat-action:hover { gap: 9px; }
+
+/* ── ROOMS ── */
+.rooms-layout {
+  display: grid;
+  grid-template-columns: 258px 1fr;
+  height: calc(100vh - 62px);
+  border-top: 1px solid var(--edge);
+}
+.rooms-sidebar {
+  background: var(--ink2);
+  border-right: 1px solid var(--edge);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-head {
+  padding: 16px 14px 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.sidebar-head h3 { font-size: 0.8rem; font-weight: 700; margin-bottom: 10px; color: var(--ice); }
+.sidebar-search {
+  width: 100%;
+  background: var(--ink);
+  border: 1px solid var(--edge);
+  color: var(--ice);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  outline: none;
+}
+.sidebar-search:focus { border-color: var(--spark); }
+.sidebar-search::placeholder { color: rgba(127,168,204,0.38); }
+.room-section-label {
+  padding: 14px 14px 5px;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: rgba(127,168,204,0.45);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.room-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: background 0.14s;
+}
+.room-item:hover { background: rgba(255,255,255,0.04); }
+.room-item.active { background: rgba(77,159,255,0.09); border-left-color: var(--spark); }
+.room-hash { font-family: var(--mono); font-size: 0.82rem; color: var(--mist); width: 14px; flex-shrink: 0; }
+.room-name { font-size: 0.82rem; color: var(--mist); flex: 1; }
+.room-item.active .room-name { color: var(--ice); font-weight: 600; }
+.room-badge { font-family: var(--mono); font-size: 0.64rem; background: var(--spark); color: #fff; border-radius: 10px; padding: 1px 7px; flex-shrink: 0; }
+.rooms-sidebar-footer { padding: 12px 14px; margin-top: auto; border-top: 1px solid var(--edge); }
+
+.room-main { display: flex; flex-direction: column; background: var(--ink); overflow: hidden; }
+.room-topbar {
+  padding: 0 22px;
+  height: 52px;
+  border-bottom: 1px solid var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--ink2);
+  flex-shrink: 0;
+}
+.room-topbar-name { font-weight: 700; font-size: 0.93rem; }
+.room-topbar-div { width: 1px; height: 16px; background: var(--edge2); }
+.room-topbar-desc { font-size: 0.8rem; color: var(--mist); }
+.room-members { margin-left: auto; display: flex; align-items: center; gap: 5px; }
+.member-av {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  font-family: var(--mono); font-size: 0.57rem; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--edge2);
+}
+.room-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge2) transparent;
+}
+.msg-row { display: flex; gap: 12px; }
+.msg-av {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  font-family: var(--mono); font-size: 0.68rem; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px;
+}
+.msg-meta { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.msg-username { font-size: 0.875rem; font-weight: 700; }
+.msg-time { font-family: var(--mono); font-size: 0.67rem; color: rgba(127,168,204,0.4); }
+.msg-bubble { font-size: 0.875rem; color: var(--mist); line-height: 1.6; }
+.msg-bubble code { font-family: var(--mono); font-size: 0.8rem; color: var(--neon); background: rgba(0,229,255,0.07); padding: 1px 5px; border-radius: 3px; }
+.msg-ai-bubble { background: rgba(13,30,60,0.65); border: 1px solid rgba(77,159,255,0.14); border-radius: 4px 12px 12px 12px; padding: 12px 15px; margin-top: 2px; }
+
+.room-input-area { padding: 13px 22px; border-top: 1px solid var(--edge); background: var(--ink2); flex-shrink: 0; }
+.room-input-row {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--ink); border: 1px solid var(--edge2); border-radius: 10px;
+  padding: 4px 4px 4px 14px; transition: border-color 0.18s;
+}
+.room-input-row:focus-within { border-color: var(--spark); }
+.room-input {
+  flex: 1; background: none; border: none;
+  color: var(--ice); font-family: var(--sans); font-size: 0.875rem;
+  outline: none; padding: 8px 0;
+}
+.room-input::placeholder { color: rgba(127,168,204,0.38); }
+.room-send {
+  background: var(--spark); border: none; border-radius: 7px;
+  width: 36px; height: 36px; cursor: pointer; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; transition: all 0.18s; flex-shrink: 0;
+}
+.room-send:hover { background: var(--spark2); }
+
+/* ── DOCS ── */
+.docs-layout {
+  display: grid;
+  grid-template-columns: 218px 1fr;
+  height: calc(100vh - 62px);
+}
+.docs-nav {
+  background: var(--ink2);
+  border-right: 1px solid var(--edge);
+  padding: 26px 14px;
+  overflow-y: auto;
+}
+.doc-group-label {
+  font-family: var(--mono);
+  font-size: 0.61rem;
+  color: rgba(127,168,204,0.4);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin: 18px 8px 6px;
+}
+.doc-group-label:first-child { margin-top: 0; }
+.doc-link {
+  display: block; padding: 7px 10px; border-radius: 7px;
+  font-size: 0.82rem; color: var(--mist); cursor: pointer;
+  transition: all 0.14s; text-decoration: none;
+}
+.doc-link:hover { color: var(--ice); background: rgba(255,255,255,0.05); }
+.doc-link.active { color: var(--spark2); background: rgba(77,159,255,0.1); font-weight: 600; }
+.docs-content { padding: 46px 60px; overflow-y: auto; max-width: 720px; }
+.docs-content h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 10px; }
+.doc-subtitle { font-size: 1rem; color: var(--mist); margin-bottom: 34px; line-height: 1.65; }
+.docs-content h2 { font-size: 1.05rem; font-weight: 700; margin: 30px 0 11px; }
+.docs-content p { font-size: 0.9rem; color: var(--mist); line-height: 1.72; margin-bottom: 14px; }
+.docs-content pre {
+  background: var(--ink2); border: 1px solid var(--edge2); border-radius: 10px;
+  padding: 18px 20px; font-family: var(--mono); font-size: 0.79rem; color: var(--neon);
+  overflow-x: auto; margin: 18px 0; line-height: 1.65;
+}
+.callout {
+  background: rgba(77,159,255,0.06); border: 1px solid rgba(77,159,255,0.18);
+  border-radius: 10px; padding: 13px 17px; font-size: 0.85rem; color: var(--ice); margin: 18px 0;
+}
+
+/* ── PRICING ── */
+.pricing-wrap { max-width: 960px; margin: 0 auto; padding: 60px 48px 80px; }
+.pricing-header { text-align: center; margin-bottom: 36px; }
+.pricing-toggle {
+  display: flex; align-items: center; gap: 10px;
+  justify-content: center; margin-bottom: 44px;
+  font-size: 0.875rem; color: var(--mist);
+}
+.toggle-pill {
+  width: 44px; height: 24px; background: var(--spark);
+  border-radius: 12px; position: relative; cursor: pointer; transition: background 0.2s;
+}
+.toggle-pill::after {
+  content: ''; position: absolute; top: 3px; left: 22px;
+  width: 18px; height: 18px; background: #fff; border-radius: 50%;
+  transition: left 0.2s;
+}
+.toggle-pill.off::after { left: 3px; }
+.toggle-pill.off { background: var(--edge2); }
+.save-tag { background: rgba(57,229,140,0.13); border: 1px solid rgba(57,229,140,0.28); color: var(--green); font-size: 0.69rem; font-family: var(--mono); padding: 2px 8px; border-radius: 10px; }
+
+.pricing-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.price-card {
+  background: var(--surface); border: 1px solid var(--edge); border-radius: 16px;
+  padding: 28px 24px; transition: all 0.25s; position: relative;
+}
+.price-card:hover { transform: translateY(-4px); box-shadow: 0 16px 50px rgba(0,0,0,0.35); }
+.price-card.featured {
+  border-color: rgba(77,159,255,0.38);
+  background: linear-gradient(160deg, rgba(13,30,60,0.9), var(--surface));
+  box-shadow: 0 0 0 1px rgba(77,159,255,0.18), 0 8px 40px rgba(77,159,255,0.1);
+}
+.price-badge {
+  position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+  background: var(--spark); color: #fff; font-size: 0.68rem; font-weight: 700;
+  font-family: var(--mono); padding: 3px 14px; border-radius: 10px; white-space: nowrap;
+}
+.plan-name { font-size: 0.78rem; font-weight: 700; color: var(--mist); text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--mono); margin-bottom: 12px; }
+.plan-price { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.04em; margin-bottom: 4px; }
+.plan-price span { font-size: 0.95rem; font-weight: 500; color: var(--mist); letter-spacing: 0; }
+.plan-sub { font-size: 0.8rem; color: var(--mist); margin-bottom: 22px; }
+.plan-divider { height: 1px; background: var(--edge); margin: 18px 0; }
+.plan-feat { font-size: 0.82rem; color: var(--mist); display: flex; align-items: flex-start; gap: 8px; margin-bottom: 9px; line-height: 1.4; }
+.plan-feat-check { color: var(--green); flex-shrink: 0; margin-top: 1px; }
+.plan-feat-x { color: rgba(127,168,204,0.28); flex-shrink: 0; margin-top: 1px; }
+.plan-cta {
+  width: 100%; margin-top: 22px; padding: 11px; border-radius: 9px;
+  font-family: var(--sans); font-size: 0.875rem; font-weight: 700; cursor: pointer;
+  transition: all 0.2s; border: 1px solid var(--edge2); background: none; color: var(--ice);
+}
+.plan-cta:hover { background: rgba(255,255,255,0.05); }
+.plan-cta.primary { background: var(--spark); border-color: var(--spark); color: #fff; box-shadow: 0 4px 20px rgba(77,159,255,0.35); }
+.plan-cta.primary:hover { background: var(--spark2); transform: translateY(-1px); }
+
+/* ── MODALS ── */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(7,13,25,0.88); backdrop-filter: blur(14px);
+  z-index: 900; align-items: center; justify-content: center;
+}
+.overlay.show { display: flex; }
+.modal-box {
+  background: var(--ink2); border: 1px solid var(--edge2); border-radius: 20px;
+  width: 100%; max-width: 396px; padding: 38px 34px; position: relative;
+  animation: pop-in 0.22s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: 0 32px 100px rgba(0,0,0,0.6);
+}
+@keyframes pop-in { from { opacity:0; transform: scale(0.94) translateY(14px); } to { opacity:1; transform: none; } }
+.modal-x {
+  position: absolute; top: 14px; right: 16px;
+  background: none; border: none; color: var(--mist); font-size: 1.1rem; cursor: pointer;
+  width: 28px; height: 28px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center; transition: all 0.14s;
+}
+.modal-x:hover { background: rgba(255,255,255,0.07); color: var(--ice); }
+.modal-logo-row { display: flex; align-items: center; gap: 9px; margin-bottom: 22px; }
+.modal-logo-label { font-size: 0.88rem; font-weight: 700; color: var(--mist); }
+.modal-box h2 { font-size: 1.42rem; font-weight: 800; letter-spacing: -0.025em; margin-bottom: 5px; }
+.modal-box > p { font-size: 0.84rem; color: var(--mist); margin-bottom: 26px; }
+.field { margin-bottom: 13px; }
+.field label { display: block; font-size: 0.77rem; font-weight: 600; color: var(--mist); margin-bottom: 5px; }
+.field input {
+  width: 100%; background: var(--ink); border: 1px solid var(--edge2); color: var(--ice);
+  padding: 11px 14px; border-radius: 9px; font-family: var(--sans); font-size: 0.875rem; outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.field input:focus { border-color: var(--spark); box-shadow: 0 0 0 3px rgba(77,159,255,0.11); }
+.field input::placeholder { color: rgba(127,168,204,0.33); }
+.modal-submit {
+  width: 100%; padding: 12px; border-radius: 10px;
+  background: var(--spark); border: none; color: #fff;
+  font-family: var(--sans); font-size: 0.95rem; font-weight: 700; cursor: pointer;
+  margin-top: 4px; transition: all 0.2s;
+  box-shadow: 0 4px 20px rgba(77,159,255,0.35); letter-spacing: -0.01em;
+}
+.modal-submit:hover { background: var(--spark2); transform: translateY(-1px); box-shadow: 0 6px 28px rgba(77,159,255,0.5); }
+.modal-submit:active { transform: none; }
+.modal-swap { text-align: center; margin-top: 17px; font-size: 0.82rem; color: var(--mist); }
+.modal-swap a { color: var(--spark2); cursor: pointer; font-weight: 600; text-decoration: none; }
+.modal-swap a:hover { text-decoration: underline; }
+.modal-or { display: flex; align-items: center; gap: 10px; margin: 15px 0; }
+.modal-or span { font-size: 0.74rem; color: rgba(127,168,204,0.38); }
+.modal-or::before, .modal-or::after { content: ''; flex: 1; height: 1px; background: var(--edge); }
+.btn-oauth {
+  width: 100%; background: var(--ink3); border: 1px solid var(--edge2); color: var(--ice);
+  padding: 10px; border-radius: 9px; font-family: var(--sans); font-size: 0.85rem; font-weight: 600;
+  cursor: pointer; transition: all 0.17s; margin-bottom: 8px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-oauth:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18); }
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--edge2); border-radius: 3px; }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; }
+  .feat-grid { grid-template-columns: 1fr 1fr; }
+  .pricing-cards { grid-template-columns: 1fr; max-width: 380px; margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  nav { padding: 0 14px; }
+  .nav-tab { padding: 6px 10px; font-size: 0.8rem; }
+  .hero { padding: 36px 18px; }
+  .page-inner { padding: 36px 18px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- ══ NAV ══ -->
+<nav>
+  <div class="nav-logo" onclick="showPage('home')">
+    <div class="nav-logo-mark">DR</div>
+    <span class="nav-logo-text">DevRoom</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab" id="tab-features" onclick="showPage('features')">Features</button>
+    <button class="nav-tab" id="tab-rooms"    onclick="showPage('rooms')">Rooms</button>
+    <button class="nav-tab" id="tab-docs"     onclick="showPage('docs')">Docs</button>
+    <button class="nav-tab" id="tab-pricing"  onclick="showPage('pricing')">Pricing</button>
+  </div>
+  <div class="nav-right">
+    <button class="btn-ghost" onclick="openModal('signin')">Sign in</button>
+    <button class="btn-solid"  onclick="openModal('register')">Get started</button>
+  </div>
+</nav>
+
+<!-- ══ HOME ══ -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div>
+      <div class="hero-eyebrow"><span class="pulse-dot"></span> AI-Powered Dev Chat Rooms</div>
+      <h1 class="hero-h1">Code, debug &amp;<br><em>ship faster</em><br>together.</h1>
+      <p class="hero-body">A real-time collaborative coding environment with a context-aware AI that resolves bugs and provides technical support — live, inside your team chat.</p>
+      <div class="hero-actions">
+        <button class="btn-lg btn-primary-lg" onclick="openModal('register')">Start for free →</button>
+        <button class="btn-lg btn-outline-lg" onclick="showPage('rooms')">Browse rooms</button>
+      </div>
+      <div class="hero-stats">
+        <div><span class="stat-num">12k+</span><span class="stat-label">Developers</span></div>
+        <div><span class="stat-num">840+</span><span class="stat-label">Active rooms</span></div>
+        <div><span class="stat-num">99.9%</span><span class="stat-label">Uptime SLA</span></div>
+      </div>
+    </div>
+    <div class="chat-widget">
+      <div class="cw-topbar">
+        <div class="cw-circles"><span></span><span></span><span></span></div>
+        <span class="cw-title"># backend-debugging</span>
+        <div class="cw-live"><span class="cw-live-dot"></span>3 online</div>
+      </div>
+      <div class="cw-body">
+        <div class="cw-msg">
+          <div class="cw-av av-b">AK</div>
+          <div>
+            <div class="cw-name" style="color:var(--green);">alex_k</div>
+            <div class="cw-text">Getting <code>TypeError: Cannot read properties of undefined</code> on line 42 — anyone?</div>
+          </div>
+        </div>
+        <div class="cw-msg ai-msg">
+          <div class="cw-av av-ai">AI</div>
+          <div>
+            <div class="cw-name" style="color:var(--neon);">DevRoom AI</div>
+            <div class="cw-text">You're calling <code>.map()</code> before checking the array. Try: <code>data?.items.map(...)</code> — want me to refactor the whole block?</div>
+          </div>
+        </div>
+        <div class="cw-msg">
+          <div class="cw-av av-a">JS</div>
+          <div>
+            <div class="cw-name" style="color:var(--spark2);">j_smith</div>
+            <div class="cw-text">Yes please, async/await version too if possible 🙏</div>
+          </div>
+        </div>
+      </div>
+      <div class="cw-footer">
+        <input class="cw-input" placeholder="Message the room or ask the AI…" />
+        <button class="cw-send">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FEATURES ══ -->
+<div class="page" id="page-features">
+  <div class="page-inner">
+    <div class="page-header">
+      <div class="page-kicker">// everything you need</div>
+      <h2 class="page-title">Built for how developers actually work.</h2>
+      <p class="page-sub">Every feature is designed around real coding workflows — not a generic chat tool with a GPT bolt-on.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card">
+        <div class="feat-icon">🤖</div>
+        <div class="feat-name">AI Bug Resolution</div>
+        <div class="feat-desc">Context-aware AI reads the full room thread, understands your code, and proposes targeted fixes — without leaving your chat.</div>
+        <button class="feat-action" onclick="showPage('rooms')">Try it →</button>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">✏️</div>
+        <div class="feat-name">Collaborative Editor</div>
+        <div class="feat-desc">Live multi-cursor editor with syntax highlighting for 40+ languages. Comment inline, run diffs, and merge suggestions instantly.</div>
+        <button class="feat-action" onclick="showPage('rooms')">Open editor →</button>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">💬</div>
+        <div class="feat-name">Persistent Chat Rooms</div>
+        <div class="feat-desc">Topic-scoped rooms with full history, threads, reactions, and pinned messages. Your team's context is always there.</div>
+        <button class="feat-action" onclick="showPage('rooms')">Browse rooms →</button>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🔍</div>
+        <div class="feat-name">Technical Support AI</div>
+        <div class="feat-desc">Ask any dev question and get answers grounded in your actual codebase context — like a senior engineer on standby 24/7.</div>
+        <button class="feat-action" onclick="showPage('rooms')">Ask a question →</button>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🔎</div>
+        <div class="feat-name">Code Review Threads</div>
+        <div class="feat-desc">Paste snippets, get AI line-by-line review, then discuss with teammates — linked threads keep everything tidy.</div>
+        <button class="feat-action" onclick="showPage('rooms')">Start a review →</button>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">🔒</div>
+        <div class="feat-name">Private &amp; Team Rooms</div>
+        <div class="feat-desc">Invite-only rooms, role-based permissions, SSO, and end-to-end encrypted channels. Your IP stays yours.</div>
+        <button class="feat-action" onclick="openModal('register')">Create a room →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ROOMS ══ -->
+<div class="page" id="page-rooms">
+  <div class="rooms-layout">
+    <div class="rooms-sidebar">
+      <div class="sidebar-head">
+        <h3>Rooms</h3>
+        <input class="sidebar-search" placeholder="Search rooms…" />
+      </div>
+      <div class="room-section-label">Public</div>
+      <div class="room-item active" onclick="selectRoom(this,'backend-debugging','Debug server-side issues live')">
+        <span class="room-hash">#</span><span class="room-name">backend-debugging</span><span class="room-badge">3</span>
+      </div>
+      <div class="room-item" onclick="selectRoom(this,'frontend-help','CSS, React, and UI questions')">
+        <span class="room-hash">#</span><span class="room-name">frontend-help</span>
+      </div>
+      <div class="room-item" onclick="selectRoom(this,'algorithms','Data structures & competitive programming')">
+        <span class="room-hash">#</span><span class="room-name">algorithms</span><span class="room-badge">1</span>
+      </div>
+      <div class="room-item" onclick="selectRoom(this,'devops-infra','Docker, Kubernetes, CI/CD')">
+        <span class="room-hash">#</span><span class="room-name">devops-infra</span>
+      </div>
+      <div class="room-item" onclick="selectRoom(this,'open-source','Contributions & project showcases')">
+        <span class="room-hash">#</span><span class="room-name">open-source</span>
+      </div>
+      <div class="room-section-label">Your rooms</div>
+      <div class="room-item" onclick="selectRoom(this,'my-team','Private team workspace')">
+        <span class="room-hash" style="font-size:0.7rem;">🔒</span><span class="room-name">my-team</span>
+      </div>
+      <div class="rooms-sidebar-footer">
+        <button class="btn-solid" style="width:100%;font-size:0.8rem;padding:8px;" onclick="openModal('register')">+ Create room</button>
+      </div>
+    </div>
+    <div class="room-main">
+      <div class="room-topbar">
+        <span style="font-family:var(--mono);color:var(--mist);font-size:0.88rem;">#</span>
+        <span class="room-topbar-name" id="room-title">backend-debugging</span>
+        <div class="room-topbar-div"></div>
+        <span class="room-topbar-desc" id="room-desc">Debug server-side issues live</span>
+        <div class="room-members">
+          <div class="member-av" style="background:#1a3349;color:var(--spark2);">AK</div>
+          <div class="member-av" style="background:#1a2e1a;color:var(--green);">JS</div>
+          <div class="member-av" style="background:linear-gradient(135deg,#0d6efd,#00e5ff);color:#fff;font-family:var(--mono);font-size:0.57rem;">AI</div>
+        </div>
+      </div>
+      <div class="room-messages" id="room-messages">
+        <div class="msg-row">
+          <div class="msg-av" style="background:#1a2e1a;color:var(--green);">AK</div>
+          <div>
+            <div class="msg-meta"><span class="msg-username" style="color:var(--green);">alex_k</span><span class="msg-time">Today 10:14</span></div>
+            <div class="msg-bubble">Getting <code>TypeError: Cannot read properties of undefined</code> on line 42 — anyone seen this before?</div>
+          </div>
+        </div>
+        <div class="msg-row">
+          <div class="msg-av" style="background:linear-gradient(135deg,#0d6efd,#00e5ff);color:#fff;font-family:var(--mono);font-size:0.65rem;font-weight:600;">AI</div>
+          <div>
+            <div class="msg-meta"><span class="msg-username" style="color:var(--neon);">DevRoom AI</span><span class="msg-time">Today 10:14</span></div>
+            <div class="msg-bubble msg-ai-bubble">I can see the issue — you're calling <code>.map()</code> before verifying the array exists. Use optional chaining: <code>data?.items.map(...)</code> or add a guard clause. Want me to suggest a full refactored version with async/await?</div>
+          </div>
+        </div>
+        <div class="msg-row">
+          <div class="msg-av" style="background:#1a3349;color:var(--spark2);">JS</div>
+          <div>
+            <div class="msg-meta"><span class="msg-username" style="color:var(--spark2);">j_smith</span><span class="msg-time">Today 10:16</span></div>
+            <div class="msg-bubble">Yes please, async/await version would be perfect 🙏</div>
+          </div>
+        </div>
+      </div>
+      <div class="room-input-area">
+        <div class="room-input-row">
+          <input class="room-input" id="room-input" placeholder="Message #backend-debugging or ask the AI…" onkeydown="if(event.key==='Enter')sendMsg()" />
+          <button class="room-send" onclick="sendMsg()">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DOCS ══ -->
+<div class="page" id="page-docs">
+  <div class="docs-layout">
+    <div class="docs-nav">
+      <div class="doc-group-label">Getting Started</div>
+      <a class="doc-link active" onclick="setDocActive(this)">Introduction</a>
+      <a class="doc-link" onclick="setDocActive(this)">Quick Start</a>
+      <a class="doc-link" onclick="setDocActive(this)">Installation</a>
+      <div class="doc-group-label">Core Concepts</div>
+      <a class="doc-link" onclick="setDocActive(this)">Rooms &amp; Channels</a>
+      <a class="doc-link" onclick="setDocActive(this)">AI Integration</a>
+      <a class="doc-link" onclick="setDocActive(this)">Code Editor</a>
+      <div class="doc-group-label">API Reference</div>
+      <a class="doc-link" onclick="setDocActive(this)">Authentication</a>
+      <a class="doc-link" onclick="setDocActive(this)">WebSockets</a>
+      <a class="doc-link" onclick="setDocActive(this)">REST Endpoints</a>
+      <div class="doc-group-label">Guides</div>
+      <a class="doc-link" onclick="setDocActive(this)">Team Setup</a>
+      <a class="doc-link" onclick="setDocActive(this)">Private Rooms</a>
+      <a class="doc-link" onclick="setDocActive(this)">AI Prompting Tips</a>
+    </div>
+    <div class="docs-content">
+      <h1>Introduction</h1>
+      <p class="doc-subtitle">DevRoom is a real-time collaborative coding environment for developer teams who need instant communication and AI-powered technical support in one place.</p>
+      <h2>What is DevRoom?</h2>
+      <p>DevRoom combines persistent chat rooms with a context-aware AI assistant and a live collaborative code editor. Unlike generic AI tools, DevRoom's AI reads the full conversation thread before responding — giving it the context to actually help.</p>
+      <div class="callout">💡 DevRoom's AI is context-aware: it reads the entire room thread, not just your last message.</div>
+      <h2>Quick example</h2>
+      <pre><span style="color:rgba(127,168,204,0.6)">// Connect to a room using the JS SDK</span>
+import { DevRoom } from '@devroom/sdk';
+
+const room = await DevRoom.connect({
+  roomId: 'backend-debugging',
+  token: process.env.DR_TOKEN,
+});
+
+room.on('message', (msg) => {
+  console.log(msg.author, ':', msg.content);
+});</pre>
+      <h2>Core features</h2>
+      <p>Every DevRoom workspace includes persistent rooms, a multi-cursor editor, AI bug resolution, code review threads, and role-based access. Enterprise plans add SSO, audit logs, and dedicated infrastructure.</p>
+      <h2>Next steps</h2>
+      <p>Head to <strong>Quick Start</strong> to create your first room in under 2 minutes, or explore <strong>AI Integration</strong> to understand how the context window works and how to prompt DevRoom AI most effectively.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PRICING ══ -->
+<div class="page" id="page-pricing">
+  <div class="pricing-wrap">
+    <div class="pricing-header page-header">
+      <div class="page-kicker" style="text-align:center;">// simple pricing</div>
+      <h2 class="page-title" style="text-align:center;">Pay for what you use.</h2>
+      <p class="page-sub" style="margin:0 auto;">No hidden seats, no surprise invoices.</p>
+    </div>
+    <div class="pricing-toggle">
+      Monthly
+      <div class="toggle-pill" id="billing-toggle" onclick="toggleBilling()"></div>
+      Annual <span class="save-tag">save 20%</span>
+    </div>
+    <div class="pricing-cards">
+      <div class="price-card">
+        <div class="plan-name">Starter</div>
+        <div class="plan-price" id="price-starter">$0 <span>/ mo</span></div>
+        <div class="plan-sub">For solo devs &amp; learners</div>
+        <div class="plan-divider"></div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>3 public rooms</div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>AI (50 msgs / day)</div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>Collaborative editor</div>
+        <div class="plan-feat"><span class="plan-feat-x">–</span>Private rooms</div>
+        <div class="plan-feat"><span class="plan-feat-x">–</span>Priority AI</div>
+        <button class="plan-cta" onclick="openModal('register')">Get started free</button>
+      </div>
+      <div class="price-card featured">
+        <div class="price-badge">Most popular</div>
+        <div class="plan-name">Pro</div>
+        <div class="plan-price" id="price-pro">$19 <span>/ mo</span></div>
+        <div class="plan-sub">For teams up to 10</div>
+        <div class="plan-divider"></div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>Unlimited rooms</div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>AI (unlimited)</div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>Private &amp; locked rooms</div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>Code review threads</div>
+        <div class="plan-feat"><span class="plan-feat-x">–</span>SSO &amp; audit logs</div>
+        <button class="plan-cta primary" onclick="openModal('register')">Start Pro trial</button>
+      </div>
+      <div class="price-card">
+        <div class="plan-name">Enterprise</div>
+        <div class="plan-price">Custom</div>
+        <div class="plan-sub">For large orgs &amp; agencies</div>
+        <div class="plan-divider"></div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>Everything in Pro</div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>SSO &amp; SAML</div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>Audit logs</div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>Dedicated infrastructure</div>
+        <div class="plan-feat"><span class="plan-feat-check">✓</span>SLA &amp; support</div>
+        <button class="plan-cta" onclick="openModal('register')">Talk to sales</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SIGN IN MODAL ══ -->
+<div class="overlay" id="overlay-signin" onclick="if(event.target===this)closeModal('signin')">
+  <div class="modal-box">
+    <button class="modal-x" onclick="closeModal('signin')">✕</button>
+    <div class="modal-logo-row">
+      <div class="nav-logo-mark">DR</div>
+      <span class="modal-logo-label">DevRoom</span>
+    </div>
+    <h2>Welcome back</h2>
+    <p>Sign in to your DevRoom account</p>
+    <button class="btn-oauth">
+      <svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Continue with Google
+    </button>
+    <div class="modal-or"><span>or</span></div>
+    <div class="field"><label>Email</label><input type="email" placeholder="you@example.com" /></div>
+    <div class="field"><label>Password</label><input type="password" placeholder="••••••••" /></div>
+    <button class="modal-submit">Sign in</button>
+    <div class="modal-swap">No account? <a onclick="switchModal('signin','register')">Create one free →</a></div>
+  </div>
+</div>
+
+<!-- ══ REGISTER MODAL ══ -->
+<div class="overlay" id="overlay-register" onclick="if(event.target===this)closeModal('register')">
+  <div class="modal-box">
+    <button class="modal-x" onclick="closeModal('register')">✕</button>
+    <div class="modal-logo-row">
+      <div class="nav-logo-mark">DR</div>
+      <span class="modal-logo-label">DevRoom</span>
+    </div>
+    <h2>Create account</h2>
+    <p>Join 12,000+ developers already collaborating</p>
+    <button class="btn-oauth">
+      <svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Sign up with Google
+    </button>
+    <div class="modal-or"><span>or</span></div>
+    <div class="field"><label>Username</label><input type="text" placeholder="your_handle" /></div>
+    <div class="field"><label>Email</label><input type="email" placeholder="you@example.com" /></div>
+    <div class="field"><label>Password</label><input type="password" placeholder="8+ characters" /></div>
+    <button class="modal-submit">Create account</button>
+    <div class="modal-swap">Already have one? <a onclick="switchModal('register','signin')">Sign in →</a></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// ── AUTH BACKEND (localStorage-based) ──
+// ═══════════════════════════════════════════════════════
+
+const DB_KEY = 'devroom_users';
+const SESSION_KEY = 'devroom_session';
+
+// Simple hash for password storage (not cryptographic, but better than plaintext)
+function hashPassword(password) {
+  let hash = 0;
+  for (let i = 0; i < password.length; i++) {
+    const char = password.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return 'h_' + Math.abs(hash).toString(36) + '_' + password.length;
+}
+
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY) || '{}'); } catch { return {}; }
+}
+
+function saveUsers(users) {
+  localStorage.setItem(DB_KEY, JSON.stringify(users));
+}
+
+function getCurrentUser() {
+  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; }
+}
+
+function setCurrentUser(user) {
+  if (user) sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  else sessionStorage.removeItem(SESSION_KEY);
+}
+
+// ── REGISTER ──
+function registerUser(username, email, password) {
+  const errors = [];
+  if (!username || username.trim().length < 2) errors.push('Username must be at least 2 characters.');
+  if (!email || !email.includes('@') || !email.includes('.')) errors.push('Please enter a valid email address.');
+  if (!password || password.length < 8) errors.push('Password must be at least 8 characters.');
+  if (errors.length) return { ok: false, error: errors[0] };
+
+  const users = getUsers();
+  const uname = username.trim().toLowerCase();
+  const uemail = email.trim().toLowerCase();
+
+  if (users[uemail]) return { ok: false, error: 'An account with this email already exists.' };
+  const taken = Object.values(users).find(u => u.username.toLowerCase() === uname);
+  if (taken) return { ok: false, error: 'This username is already taken.' };
+
+  const newUser = {
+    id: Date.now().toString(36),
+    username: username.trim(),
+    email: uemail,
+    password: hashPassword(password),
+    avatar: username.trim().slice(0, 2).toUpperCase(),
+    plan: 'starter',
+    createdAt: new Date().toISOString()
+  };
+  users[uemail] = newUser;
+  saveUsers(users);
+
+  const sessionUser = { ...newUser };
+  delete sessionUser.password;
+  setCurrentUser(sessionUser);
+  return { ok: true, user: sessionUser };
+}
+
+// ── LOGIN ──
+function loginUser(email, password) {
+  const errors = [];
+  if (!email || !email.trim()) errors.push('Please enter your email address.');
+  if (!password) errors.push('Please enter your password.');
+  if (errors.length) return { ok: false, error: errors[0] };
+
+  const users = getUsers();
+  const uemail = email.trim().toLowerCase();
+  const user = users[uemail];
+
+  if (!user) return { ok: false, error: 'No account found with this email address.' };
+  if (user.password !== hashPassword(password)) return { ok: false, error: 'Incorrect password. Please try again.' };
+
+  const sessionUser = { ...user };
+  delete sessionUser.password;
+  setCurrentUser(sessionUser);
+  return { ok: true, user: sessionUser };
+}
+
+// ── LOGOUT ──
+function logoutUser() {
+  setCurrentUser(null);
+  updateNavUI(null);
+}
+
+// ── UPDATE NAV UI BASED ON AUTH STATE ──
+function updateNavUI(user) {
+  const navRight = document.querySelector('.nav-right');
+  if (user) {
+    navRight.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;padding:5px 12px;background:rgba(77,159,255,0.1);border:1px solid rgba(77,159,255,0.2);border-radius:8px;">
+          <div style="width:26px;height:26px;background:linear-gradient(135deg,var(--spark),var(--neon));border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:0.64rem;font-weight:700;color:#fff;">${user.avatar}</div>
+          <span style="font-size:0.82rem;font-weight:600;color:var(--ice);">${user.username}</span>
+        </div>
+        <button class="btn-ghost" onclick="logoutUser()" style="font-size:0.82rem;padding:6px 14px;">Sign out</button>
+      </div>`;
+  } else {
+    navRight.innerHTML = `
+      <button class="btn-ghost" onclick="openModal('signin')">Sign in</button>
+      <button class="btn-solid" onclick="openModal('register')">Get started</button>`;
+  }
+}
+
+// ── SHOW ERROR / SUCCESS IN MODAL ──
+function showFieldError(container, message, type = 'error') {
+  let el = container.querySelector('.auth-msg');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'auth-msg';
+    el.style.cssText = `padding:10px 14px;border-radius:8px;font-size:0.82rem;font-weight:600;margin-bottom:12px;text-align:center;`;
+    const submitBtn = container.querySelector('.modal-submit');
+    container.insertBefore(el, submitBtn);
+  }
+  if (type === 'error') {
+    el.style.background = 'rgba(255,91,106,0.12)';
+    el.style.border = '1px solid rgba(255,91,106,0.3)';
+    el.style.color = 'var(--red)';
+  } else {
+    el.style.background = 'rgba(57,229,140,0.1)';
+    el.style.border = '1px solid rgba(57,229,140,0.28)';
+    el.style.color = 'var(--green)';
+  }
+  el.textContent = message;
+}
+
+function clearFieldError(container) {
+  const el = container.querySelector('.auth-msg');
+  if (el) el.remove();
+}
+
+// ── SET SUBMIT LOADING STATE ──
+function setSubmitLoading(btn, loading, originalText) {
+  if (loading) {
+    btn.disabled = true;
+    btn.style.opacity = '0.75';
+    btn.textContent = 'Please wait…';
+  } else {
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.textContent = originalText;
+  }
+}
+
+// ── WIRE UP REGISTER FORM ──
+function setupRegisterForm() {
+  const box = document.querySelector('#overlay-register .modal-box');
+  const inputs = box.querySelectorAll('input');
+  const usernameInput = inputs[0];
+  const emailInput = inputs[1];
+  const passwordInput = inputs[2];
+  const submitBtn = box.querySelector('.modal-submit');
+
+  submitBtn.onclick = function() {
+    clearFieldError(box);
+    const username = usernameInput.value.trim();
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    setSubmitLoading(submitBtn, true, 'Create account');
+    setTimeout(() => {
+      const result = registerUser(username, email, password);
+      setSubmitLoading(submitBtn, false, 'Create account');
+
+      if (!result.ok) {
+        showFieldError(box, result.error, 'error');
+      } else {
+        showFieldError(box, `Welcome to DevRoom, ${result.user.username}! 🎉`, 'success');
+        usernameInput.value = '';
+        emailInput.value = '';
+        passwordInput.value = '';
+        updateNavUI(result.user);
+        setTimeout(() => closeModal('register'), 1400);
+      }
+    }, 400);
+  };
+
+  // Allow Enter key
+  [usernameInput, emailInput, passwordInput].forEach(inp => {
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitBtn.click(); });
+  });
+}
+
+// ── WIRE UP SIGNIN FORM ──
+function setupSigninForm() {
+  const box = document.querySelector('#overlay-signin .modal-box');
+  const inputs = box.querySelectorAll('input');
+  const emailInput = inputs[0];
+  const passwordInput = inputs[1];
+  const submitBtn = box.querySelector('.modal-submit');
+
+  submitBtn.onclick = function() {
+    clearFieldError(box);
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    setSubmitLoading(submitBtn, true, 'Sign in');
+    setTimeout(() => {
+      const result = loginUser(email, password);
+      setSubmitLoading(submitBtn, false, 'Sign in');
+
+      if (!result.ok) {
+        showFieldError(box, result.error, 'error');
+        passwordInput.value = '';
+        passwordInput.focus();
+      } else {
+        showFieldError(box, `Welcome back, ${result.user.username}! ✓`, 'success');
+        emailInput.value = '';
+        passwordInput.value = '';
+        updateNavUI(result.user);
+        setTimeout(() => closeModal('signin'), 1200);
+      }
+    }, 400);
+  };
+
+  [emailInput, passwordInput].forEach(inp => {
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitBtn.click(); });
+  });
+}
+
+// ── PAGE NAV ──
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const tab = document.getElementById('tab-' + id);
+  if (tab) tab.classList.add('active');
+}
+
+// ── MODALS ──
+function openModal(id) {
+  const overlay = document.getElementById('overlay-' + id);
+  if (overlay) {
+    const box = overlay.querySelector('.modal-box');
+    if (box) clearFieldError(box);
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    // Focus first input
+    setTimeout(() => { const first = overlay.querySelector('input'); if (first) first.focus(); }, 50);
+  }
+}
+function closeModal(id) {
+  const overlay = document.getElementById('overlay-' + id);
+  if (overlay) {
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+}
+function switchModal(a, b) { closeModal(a); setTimeout(() => openModal(b), 180); }
+
+// ── ROOMS ──
+function selectRoom(el, name, desc) {
+  document.querySelectorAll('.room-item').forEach(r => r.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('room-title').textContent = name;
+  document.getElementById('room-desc').textContent = desc;
+  document.getElementById('room-input').placeholder = `Message #${name} or ask the AI…`;
+  document.getElementById('room-messages').innerHTML = `
+    <div class="msg-row">
+      <div class="msg-av" style="background:#1a2e1a;color:var(--green);">AK</div>
+      <div>
+        <div class="msg-meta"><span class="msg-username" style="color:var(--green);">alex_k</span><span class="msg-time">Today 09:50</span></div>
+        <div class="msg-bubble">Anyone working in <code>#${name}</code> today?</div>
+      </div>
+    </div>`;
+}
+
+function sendMsg() {
+  const user = getCurrentUser();
+  const inp = document.getElementById('room-input');
+  const val = inp.value.trim();
+  if (!val) return;
+  const msgs = document.getElementById('room-messages');
+
+  const displayName = user ? user.username : 'you';
+  const avatarText = user ? user.avatar : 'ME';
+  const d = document.createElement('div');
+  d.className = 'msg-row';
+  d.innerHTML = `
+    <div class="msg-av" style="background:#2a1a3a;color:#c084fc;">${avatarText}</div>
+    <div>
+      <div class="msg-meta"><span class="msg-username" style="color:#c084fc;">${displayName}</span><span class="msg-time">Just now</span></div>
+      <div class="msg-bubble">${val.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+    </div>`;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+  inp.value = '';
+  setTimeout(() => {
+    const ai = document.createElement('div');
+    ai.className = 'msg-row';
+    ai.innerHTML = `
+      <div class="msg-av" style="background:linear-gradient(135deg,#0d6efd,#00e5ff);color:#fff;font-family:var(--mono);font-size:0.65rem;font-weight:600;">AI</div>
+      <div>
+        <div class="msg-meta"><span class="msg-username" style="color:var(--neon);">DevRoom AI</span><span class="msg-time">Just now</span></div>
+        <div class="msg-bubble msg-ai-bubble">Got it! Can you share the relevant code so I can give you a more specific answer?</div>
+      </div>`;
+    msgs.appendChild(ai);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 850);
+}
+
+// ── DOCS ──
+function setDocActive(el) {
+  document.querySelectorAll('.doc-link').forEach(l => l.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── BILLING ──
+let annual = true;
+function toggleBilling() {
+  annual = !annual;
+  const pill = document.getElementById('billing-toggle');
+  pill.classList.toggle('off', !annual);
+  document.getElementById('price-starter').innerHTML = '$0 <span>/ mo</span>';
+  document.getElementById('price-pro').innerHTML = `$${annual ? 15 : 19} <span>/ mo</span>`;
+}
+
+// ── CANVAS ──
+(function(){
+  const c = document.getElementById('bg-canvas');
+  const ctx = c.getContext('2d');
+  let W, H, pts = [];
+  function resize(){ W = c.width = innerWidth; H = c.height = innerHeight; }
+  function init(){
+    pts = [];
+    for(let i=0;i<50;i++) pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.22,vy:(Math.random()-.5)*.22,r:Math.random()*1.1+.3,o:Math.random()*.45+.08});
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(let i=0;i<pts.length;i++){
+      const p=pts[i];
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0||p.x>W) p.vx*=-1;
+      if(p.y<0||p.y>H) p.vy*=-1;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(77,159,255,${p.o})`; ctx.fill();
+      for(let j=i+1;j<pts.length;j++){
+        const q=pts[j];
+        const dx=p.x-q.x,dy=p.y-q.y,dist=Math.hypot(dx,dy);
+        if(dist<130){ ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.strokeStyle=`rgba(77,159,255,${.06*(1-dist/130)})`; ctx.lineWidth=.6; ctx.stroke(); }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',()=>{resize();init();});
+  resize(); init(); draw();
+})();
+
+// ── INIT ON LOAD ──
+document.addEventListener('DOMContentLoaded', () => {
+  setupRegisterForm();
+  setupSigninForm();
+  const user = getCurrentUser();
+  if (user) updateNavUI(user);
+});
+//Soum
+// ── BACKEND INTEGRATION ──
+const API  = "http://localhost:8000/api";
+const WS   = "ws://localhost:8000/ws";
+let _token = localStorage.getItem("dr_token") || null;
+let _ws    = null;
+let _roomId = null;
+
+async function apiPost(path, body, useToken = true) {
+  const headers = { "Content-Type": "application/json" };
+  if (useToken && _token) headers["Authorization"] = "Bearer " + _token;
+  const r = await fetch(API + path, { method: "POST", headers, body: JSON.stringify(body) });
+  return r.json();
+}
+
+async function apiGet(path) {
+  const r = await fetch(API + path, { headers: { "Authorization": "Bearer " + _token } });
+  return r.json();
+}
+
+// ── AUTH ──
+async function doRegister(username, email, password) {
+  const data = await apiPost("/auth/register", { username, email, password }, false);
+  if (data.access_token) {
+    _token = data.access_token;
+    localStorage.setItem("dr_token", _token);
+    closeModal("register");
+    loadRooms();
+  } else {
+    alert(data.detail || "Registration failed");
+  }
+}
+
+async function doLogin(email, password) {
+  const fd = new FormData();
+  fd.append("username", email);
+  fd.append("password", password);
+  const r    = await fetch(API + "/auth/login", { method: "POST", body: fd });
+  const data = await r.json();
+  if (data.access_token) {
+    _token = data.access_token;
+    localStorage.setItem("dr_token", _token);
+    closeModal("signin");
+    loadRooms();
+  } else {
+    alert(data.detail || "Login failed");
+  }
+}
+
+// ── ROOMS ──
+async function loadRooms() {
+  if (!_token) return;
+  const rooms = await apiGet("/rooms");
+  const list  = document.getElementById("room-list");
+  if (!list || !rooms.length) return;
+  list.innerHTML = "";
+  rooms.forEach(room => {
+    const div = document.createElement("div");
+    div.className = "room-item";
+    div.innerHTML = `<span class="room-hash">#</span><div><div class="room-name">${room.name}</div><div class="room-sub">${room.description}</div></div>`;
+    div.onclick = () => joinRoom(room.id, room.name, room.description, div);
+    list.appendChild(div);
+  });
+  if (rooms.length) joinRoom(rooms[0].id, rooms[0].name, rooms[0].description, list.firstChild);
+}
+
+async function joinRoom(roomId, name, desc, el) {
+  _roomId = roomId;
+  if (_ws) _ws.close();
+  document.querySelectorAll(".room-item").forEach(r => r.classList.remove("active"));
+  if (el) el.classList.add("active");
+  document.getElementById("room-title").textContent = name;
+  document.getElementById("room-desc").textContent  = desc;
+  document.getElementById("room-input").placeholder = `Message #${name} or type /ai your question…`;
+
+  const history = await apiGet(`/rooms/${roomId}/messages`);
+  const msgs    = document.getElementById("room-messages");
+  msgs.innerHTML = "";
+  history.forEach(renderMessage);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  connectWS(roomId);
+}
+
+// ── WEBSOCKET ──
+function connectWS(roomId) {
+  _ws = new WebSocket(`${WS}/${roomId}?token=${_token}`);
+
+  _ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === "message" || msg.type === "ai_response") {
+      renderMessage(msg);
+      const msgs = document.getElementById("room-messages");
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+    if (msg.type === "ai_typing") {
+      let ind = document.getElementById("ai-typing-ind");
+      if (msg.status) {
+        if (!ind) {
+          ind = document.createElement("div");
+          ind.id = "ai-typing-ind";
+          ind.className = "msg-row";
+          ind.innerHTML = `<div class="msg-av" style="background:linear-gradient(135deg,#0d6efd,#00e5ff);color:#fff;font-family:var(--mono);font-size:0.65rem;font-weight:600;">AI</div><div class="msg-bubble msg-ai-bubble" style="opacity:0.6">DevRoom AI is thinking…</div>`;
+          document.getElementById("room-messages").appendChild(ind);
+        }
+      } else if (ind) ind.remove();
+    }
+    if (msg.type === "presence") {
+      const onlineEl = document.getElementById("room-online-count");
+      if (onlineEl) onlineEl.textContent = msg.online + " online";
+    }
+  };
+
+  _ws.onclose = () => setTimeout(() => { if (_roomId === roomId) connectWS(roomId); }, 2000);
+}
+
+// ── RENDER MESSAGE ──
+function renderMessage(msg) {
+  const msgs = document.getElementById("room-messages");
+  const d    = document.createElement("div");
+  d.className = "msg-row";
+  const isAI  = msg.is_ai;
+  const color = isAI ? "var(--neon)" : (msg.username === "you" ? "#c084fc" : "var(--green)");
+  const av    = isAI
+    ? `<div class="msg-av" style="background:linear-gradient(135deg,#0d6efd,#00e5ff);color:#fff;font-family:var(--mono);font-size:0.65rem;font-weight:600;">AI</div>`
+    : `<div class="msg-av" style="background:#1a2e1a;color:${color};">${(msg.username || "?").slice(0,2).toUpperCase()}</div>`;
+  const bubbleClass = isAI ? "msg-bubble msg-ai-bubble" : "msg-bubble";
+  const tagHtml = msg.tags?.length ? `<span style="font-size:0.7rem;color:var(--mist);margin-left:8px;">${msg.tags.join(" ")}</span>` : "";
+  d.innerHTML = `${av}<div><div class="msg-meta"><span class="msg-username" style="color:${color};">${msg.username || "anonymous"}</span>${tagHtml}<span class="msg-time">Just now</span></div><div class="${bubbleClass}">${formatContent(msg.content)}</div></div>`;
+  msgs.appendChild(d);
+}
+
+function formatContent(text) {
+  return text
+    .replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre style="background:#0a1628;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:12px;margin-top:6px;overflow-x:auto;font-family:var(--mono);font-size:0.8rem;"><code>$2</code></pre>')
+    .replace(/`([^`]+)`/g, '<code style="background:rgba(77,159,255,0.12);padding:2px 6px;border-radius:4px;font-family:var(--mono);font-size:0.85em;">$1</code>')
+    .replace(/\n/g, "<br>");
+}
+
+// ── OVERRIDE sendMsg ──
+const _origSendMsg = window.sendMsg;
+window.sendMsg = function() {
+  if (!_token || !_ws || _ws.readyState !== WebSocket.OPEN) {
+    openModal("signin"); return;
+  }
+  const inp = document.getElementById("room-input");
+  const val = inp.value.trim();
+  if (!val) return;
+  inp.value = "";
+
+  if (val.startsWith("/ai ")) {
+    _ws.send(JSON.stringify({ type: "ai_request", content: val.slice(4) }));
+  } else {
+    _ws.send(JSON.stringify({ type: "message", content: val }));
+  }
+};
+
+// ── WIRE UP MODAL BUTTONS ──
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll(".modal-submit").forEach(btn => {
+    const overlay = btn.closest(".overlay");
+    if (!overlay) return;
+    if (overlay.id === "overlay-signin") {
+      btn.onclick = () => {
+        const [email, pw] = overlay.querySelectorAll("input");
+        doLogin(email.value, pw.value);
+      };
+    }
+    if (overlay.id === "overlay-register") {
+      btn.onclick = () => {
+        const [user, email, pw] = overlay.querySelectorAll("input");
+        doRegister(user.value, email.value, pw.value);
+      };
+    }
+  });
+
+  if (_token) loadRooms();
+});
+</script>
+</body>
+</html>
